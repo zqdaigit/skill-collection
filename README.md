@@ -7,6 +7,7 @@ AI Agent 可复用技能（Skills）合集。
 | 技能 | 说明 |
 |---|---|
 | `icon-restyle` | 图标风格迁移 / 改色：像素级精确改色，保留 alpha 透明通道与白色前景图形，固定默认风格为浅蓝渐变 + 四周留白 32px。 |
+| `nocodb-operations` | 操作自建 / 局域网 NocoDB 实例（REST API）：查看工作区 / Base / 表 / 字段，建表、增删改查记录、上传并挂载附件图片。Windows 兼容的纯 Python CLI（不依赖 curl / jq），实测兼容 NocoDB 2026.08.x；附腾讯文档 → NocoDB 只读迁移方法。 |
 
 ## 使用方法
 
