@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<!-- ============================================================
+     移动端视觉稿基线（390×844 手机框架） — 复制本文件后改造内容区
+     硬约束（脚本门禁会检查，见 references/platform-hard-constraints.md）：
+       · 框架 390×844 固定，禁止 100vh 拉伸；内容在 .screen 内部滚动
+       · 滚动条隐藏（scrollbar-width + ::-webkit-scrollbar）
+       · 底部导航 position:absolute; bottom:0 相对框架（禁止 position:fixed）
+       · 所有间距为 4/8 的倍数；触控目标 ≥44×44；按钮高 48px（次 44px）
+       · 色值只允许取 :root 令牌（如需新色，先写进产品设计文档令牌表）
+     本文件是静态呈现物：不含业务逻辑、不发请求、不做路由。
+     ============================================================ -->
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>P01 页面名 — 移动端视觉稿</title>
+<style>
+  :root{
+    --usk-primary:#2563eb; --usk-primary-hover:#1d4ed8; --usk-primary-soft:#eff6ff;
+    --usk-success:#16a34a; --usk-success-soft:#ecfdf5; --usk-warning:#d97706; --usk-warning-soft:#fffbeb;
+    --usk-danger:#dc2626; --usk-danger-soft:#fef2f2; --usk-info:#0284c7; --usk-info-soft:#f0f9ff;
+    --usk-text:#0f172a; --usk-text-2:#475569; --usk-text-3:#94a3b8; --usk-text-inverse:#ffffff;
+    --usk-bg:#f5f6f8; --usk-surface:#ffffff; --usk-surface-2:#f8fafc; --usk-surface-3:#f1f5f9;
+    --usk-border:#e5e7eb; --usk-border-strong:#cbd5e1; --usk-overlay:rgba(15,23,42,.45);
+    --usk-radius-sm:8px; --usk-radius-md:12px; --usk-radius-lg:16px; --usk-radius-pill:999px;
+    --usk-space-xs:8px; --usk-space-sm:12px; --usk-space-md:16px; --usk-space-lg:24px;
+    --usk-font-xs:12px; --usk-font-sm:13px; --usk-font-md:15px; --usk-font-lg:17px; --usk-font-xl:22px;
+    --usk-shadow-sm:0 1px 2px rgba(15,23,42,.06); --usk-shadow-md:0 4px 12px rgba(15,23,42,.08);
+    --usk-control-h:48px; --usk-control-h-sm:44px; --usk-touch-min:44px;
+    --usk-tabbar-h:64px; --usk-navbar-h:48px; --usk-statusbar-h:44px;
+    --frame-w:390px; --frame-h:844px;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{background:#f0f0f0;font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--usk-text)}
+  body{display:flex;justify-content:center;align-items:flex-start;padding:40px}   /* 框架四周留白 40px */
+
+  /* 手机外框 */
+  .phone{position:relative;width:var(--frame-w);height:var(--frame-h);background:#0b0b0c;border-radius:44px;
+         padding:12px;box-shadow:0 12px 32px rgba(15,23,42,.18)}
+  .screen{position:relative;width:100%;height:100%;background:var(--usk-surface);border-radius:34px;
+          overflow-y:auto;overflow-x:hidden;scrollbar-width:none}
+  .screen::-webkit-scrollbar{display:none}
+
+  /* 状态栏 */
+  .statusbar{height:var(--usk-statusbar-h);padding:0 24px;display:flex;align-items:center;justify-content:space-between;
+             font-size:var(--usk-font-sm);font-weight:600}
+  /* 导航栏 */
+  .navbar{height:var(--usk-navbar-h);display:flex;align-items:center;justify-content:center;position:relative;
+          font-size:var(--usk-font-lg);font-weight:600}
+  .navbar .back{position:absolute;left:16px;top:0;height:var(--usk-navbar-h);width:var(--usk-touch-min);
+                display:flex;align-items:center;justify-content:center;color:var(--usk-text-2);font-size:18px}
+  .navbar .action{position:absolute;right:16px;top:0;height:var(--usk-navbar-h);min-width:var(--usk-touch-min);
+                  display:flex;align-items:center;justify-content:center;color:var(--usk-primary);font-size:var(--usk-font-md)}
+  /* 内容区（底部预留 tabbar 高度） */
+  .content{padding:var(--usk-space-md);padding-bottom:calc(var(--usk-tabbar-h) + var(--usk-space-lg))}
+
+  /* 组件（.ui-* 语义 API 示例，按需取用） */
+  .ui-card{background:var(--usk-surface-2);border:1px solid var(--usk-border);border-radius:var(--usk-radius-md);
+           padding:var(--usk-space-md);display:flex;gap:var(--usk-space-sm);align-items:center}
+  .ui-card + .ui-card{margin-top:var(--usk-space-sm)}
+  .ui-avatar{width:40px;height:40px;border-radius:var(--usk-radius-sm);background:var(--usk-primary);flex:none}
+  .ui-title{font-size:var(--usk-font-md);font-weight:600;line-height:var(--usk-line-tight)}
+  .ui-meta{font-size:var(--usk-font-sm);color:var(--usk-text-2);margin-top:4px}
+  .ui-badge{font-size:var(--usk-font-xs);padding:2px 8px;border-radius:var(--usk-radius-pill);
+            background:var(--usk-success-soft);color:var(--usk-success)}
+  .ui-badge.off{background:var(--usk-surface-3);color:var(--usk-text-3)}
+  .ui-button{height:var(--usk-control-h);border-radius:var(--usk-radius-md);background:var(--usk-primary);color:var(--usk-text-inverse);
+             font-size:var(--usk-font-md);font-weight:600;display:flex;align-items:center;justify-content:center;width:100%}
+  .ui-button.secondary{background:var(--usk-surface);color:var(--usk-primary);border:1px solid var(--usk-border-strong)}
+  .push-right{margin-left:auto}
+  .mt-md{margin-top:16px}
+
+  /* 底部导航（必须 absolute 相对框架，禁止 fixed） */
+  .tabbar{position:absolute;left:0;right:0;bottom:0;height:var(--usk-tabbar-h);background:rgba(255,255,255,.96);
+          border-top:1px solid var(--usk-border);display:flex;align-items:center;justify-content:space-around;
+          border-bottom-left-radius:34px;border-bottom-right-radius:34px}
+  .tab{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:var(--usk-font-xs);color:var(--usk-text-3);
+       min-width:var(--usk-touch-min);min-height:var(--usk-touch-min);justify-content:center}
+  .tab.on{color:var(--usk-primary);font-weight:600}
+  .tab i{width:20px;height:20px;border-radius:6px;background:currentColor;opacity:.9}
+</style>
+</head>
+<body>
+  <div class="phone">
+    <div class="screen">
+      <div class="statusbar"><span>9:41</span><span>100%</span></div>
+      <div class="navbar">页面标题</div>
+
+      <div class="content">
+        <div class="ui-card">
+          <div class="ui-avatar"></div>
+          <div>
+            <div class="ui-title">列表项标题</div>
+            <div class="ui-meta">辅助说明 · 次要信息</div>
+          </div>
+          <div class="ui-badge push-right">状态</div>
+        </div>
+        <div class="ui-button mt-md">主操作</div>
+      </div>
+
+      <div class="tabbar">
+        <div class="tab on"><i></i>首页</div>
+        <div class="tab"><i></i>告警</div>
+        <div class="tab"><i></i>我的</div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

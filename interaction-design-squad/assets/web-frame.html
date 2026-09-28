@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<!-- ============================================================
+     Web 端视觉稿基线（1440×900 桌面断点） — 复制后改造内容区
+     要点：多列布局、hover/focus 反馈、键盘可达、无底部 Tab；断点 ≥1200 / 992–1199 / 768–991 / <768
+     ============================================================ -->
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<title>P01 页面名 — Web 端视觉稿</title>
+<style>
+  :root{
+    --usk-primary:#2563eb; --usk-primary-hover:#1d4ed8; --usk-primary-soft:#eff6ff;
+    --usk-success:#16a34a; --usk-warning:#d97706; --usk-danger:#dc2626; --usk-info:#0284c7;
+    --usk-text:#0f172a; --usk-text-2:#475569; --usk-text-3:#94a3b8; --usk-text-inverse:#ffffff;
+    --usk-bg:#f5f6f8; --usk-surface:#ffffff; --usk-surface-2:#f8fafc; --usk-surface-3:#f1f5f9;
+    --usk-border:#e5e7eb; --usk-border-strong:#cbd5e1;
+    --usk-radius-sm:8px; --usk-radius-md:12px; --usk-radius-lg:16px; --usk-radius-pill:999px;
+    --usk-space-xs:8px; --usk-space-sm:12px; --usk-space-md:16px; --usk-space-lg:24px;
+    --usk-font-xs:12px; --usk-font-sm:13px; --usk-font-md:15px; --usk-font-lg:17px; --usk-font-xl:22px;
+    --usk-shadow-sm:0 1px 2px rgba(15,23,42,.06); --usk-shadow-md:0 4px 12px rgba(15,23,42,.08);
+    --usk-control-h:48px; --frame-w:1440px; --frame-h:900px;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{background:#f0f0f0;font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--usk-text)}
+  body{display:flex;justify-content:center;padding:24px}
+  .browser{width:var(--frame-w);height:var(--frame-h);background:var(--usk-surface);border:1px solid var(--usk-border);
+           border-radius:12px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 12px 32px rgba(15,23,42,.12)}
+  .chrome{height:36px;background:#f1f3f5;border-bottom:1px solid var(--usk-border);display:flex;align-items:center;gap:8px;padding:0 14px}
+  .dot{width:10px;height:10px;border-radius:50%;background:#d0d5dd}
+  .url{margin-left:10px;height:22px;flex:1;max-width:420px;background:var(--usk-surface);border:1px solid var(--usk-border);
+       border-radius:var(--usk-radius-pill);font-size:11px;color:var(--usk-text-3);display:flex;align-items:center;padding:0 12px}
+  .app{flex:1;display:flex;min-height:0}
+  .sider{width:216px;flex:none;background:var(--usk-surface-2);border-right:1px solid var(--usk-border);padding:var(--usk-space-md)}
+  .brand{font-size:var(--usk-font-lg);font-weight:700;padding:6px 10px 14px}
+  .nav-item{height:40px;display:flex;align-items:center;gap:10px;padding:0 10px;border-radius:var(--usk-radius-sm);
+            color:var(--usk-text-2);font-size:var(--usk-font-md)}
+  .nav-item:hover{background:var(--usk-surface-3)}
+  .nav-item.on{background:var(--usk-primary-soft);color:var(--usk-primary);font-weight:600}
+  .nav-item i{width:16px;height:16px;border-radius:4px;background:currentColor;opacity:.85}
+  .main{flex:1;display:flex;flex-direction:column;min-width:0}
+  .topbar{height:60px;display:flex;align-items:center;justify-content:space-between;gap:16px;
+          padding:0 var(--usk-space-lg);background:var(--usk-surface);border-bottom:1px solid var(--usk-border)}
+  .topbar h1{font-size:var(--usk-font-xl)}
+  .search{height:36px;width:280px;border:1px solid var(--usk-border-strong);border-radius:var(--usk-radius-sm);
+          font-size:var(--usk-font-sm);color:var(--usk-text-3);display:flex;align-items:center;padding:0 12px}
+  .btn{height:40px;padding:0 18px;border-radius:var(--usk-radius-sm);background:var(--usk-primary);color:var(--usk-text-inverse);
+       font-size:var(--usk-font-sm);font-weight:600;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+  .btn:hover{background:var(--usk-primary-hover)}
+  .btn:focus-visible{outline:2px solid var(--usk-primary);outline-offset:2px}
+  .body{flex:1;overflow:auto;padding:var(--usk-space-lg);background:var(--usk-bg);scrollbar-width:none}
+  .body::-webkit-scrollbar{display:none}
+  .panel{background:var(--usk-surface);border:1px solid var(--usk-border);border-radius:var(--usk-radius-md);
+         box-shadow:var(--usk-shadow-sm);overflow:hidden}
+  .panel .h{padding:14px 16px;border-bottom:1px solid var(--usk-border);font-weight:600;display:flex;justify-content:space-between}
+  table{width:100%;border-collapse:collapse;font-size:var(--usk-font-sm)}
+  th,td{text-align:left;padding:12px 16px;border-bottom:1px solid var(--usk-border)}
+  th{background:var(--usk-surface-2);color:var(--usk-text-2);font-weight:600}
+  tr:hover td{background:var(--usk-surface-2)}
+  .tag{display:inline-block;padding:2px 10px;border-radius:var(--usk-radius-pill);font-size:var(--usk-font-xs);
+       background:var(--usk-primary-soft);color:var(--usk-primary)}
+</style>
+</head>
+<body>
+  <div class="browser">
+    <div class="chrome"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="url">https://example.com/devices</span></div>
+    <div class="app">
+      <aside class="sider">
+        <div class="brand">产品名</div>
+        <div class="nav-item on"><i></i>设备</div>
+        <div class="nav-item"><i></i>告警</div>
+        <div class="nav-item"><i></i>设置</div>
+      </aside>
+      <section class="main">
+        <div class="topbar"><h1>设备列表</h1><div class="search">搜索设备名称…</div><div class="btn">新增设备</div></div>
+        <div class="body">
+          <div class="panel">
+            <div class="h"><span>全部设备</span><span class="tag">共 12 台</span></div>
+            <table>
+              <thead><tr><th>设备</th><th>状态</th><th>电压</th><th>最后上报</th><th>操作</th></tr></thead>
+              <tbody>
+                <tr><td>设备 A-01</td><td><span class="tag">在线</span></td><td>220V</td><td>刚刚</td><td>详情</td></tr>
+                <tr><td>设备 A-02</td><td>离线</td><td>—</td><td>3 分钟前</td><td>详情</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</body>
+</html>

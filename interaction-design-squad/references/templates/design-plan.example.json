@@ -1,0 +1,84 @@
+{
+  "_说明": "design-plan.json 示例 —— 设计交付包的单一真源。阶段 3 开工前必须先把本文件写完整：页面清单、每页状态、弹窗清单、跳转关系。结构图（interaction-map / states / ov-index）与门禁校验都从本文件推导，禁止口头约定。",
+  "product": "巡检助手",
+  "platform": "mobile",
+  "version": "v1.0",
+  "changeTopic": "初版设计",
+  "style": {
+    "dataUi": "usk-default",
+    "dataTheme": "minimal-saas",
+    "dataMode": "light",
+    "designDoc": "src/resources/巡检助手-设计文档.md"
+  },
+  "pages": [
+    {
+      "id": "P01",
+      "name": "设备列表",
+      "file": "p01-device-list",
+      "purpose": "查看全部设备状态并进入详情",
+      "entry": "启动后默认页（底部 Tab「设备」）",
+      "states": [
+        { "name": "默认态", "trigger": "进入页面且有设备数据", "behavior": "卡片列表展示设备名/在线状态/电压，底部导航高亮「设备」", "exit": "点击卡片 → P02；下拉 → 加载态" },
+        { "name": "空态", "trigger": "无任何设备", "behavior": "插画 + 「暂无设备」+「添加设备」按钮", "exit": "点击添加 → 加载态" },
+        { "name": "加载态", "trigger": "进入页面 / 下拉刷新", "behavior": "3 条骨架屏占位，顶部下拉指示器旋转", "exit": "成功 → 默认态；失败 → 错误态" },
+        { "name": "错误态", "trigger": "请求失败 / 无网络", "behavior": "错误插画 + 失败原因 + 「重试」按钮", "exit": "点击重试 → 加载态", "overlays": ["OV-03"], "motion": ["下拉刷新指示器旋转"] }
+      ],
+      "overlays": ["OV-01"],
+      "transitions": [
+        { "to": "P02", "action": "点击设备卡片" }
+      ]
+    },
+    {
+      "id": "P02",
+      "name": "设备详情",
+      "file": "p02-device-detail",
+      "purpose": "查看单台设备实时数据并执行断开操作",
+      "entry": "P01 点击设备卡片",
+      "states": [
+        { "name": "默认态", "trigger": "设备在线", "behavior": "实时数据卡片 + 状态徽标 + 断开按钮", "exit": "返回 → P01" },
+        { "name": "加载态", "trigger": "进入页面拉取详情", "behavior": "数据区骨架屏", "exit": "成功 → 默认态" },
+        { "name": "错误态", "trigger": "详情拉取失败", "behavior": "错误提示 + 重试", "exit": "点击重试 → 加载态" },
+        { "name": "已断开态", "trigger": "确认断开成功", "behavior": "状态徽标变灰、断开按钮置灰", "exit": "返回 → P01（列表状态同步）", "overlays": ["OV-03"], "motion": ["数值滚动", "状态切换淡入"] }
+      ],
+      "overlays": ["OV-02"],
+      "transitions": [
+        { "to": "P01", "action": "点击返回 / 左滑手势" }
+      ]
+    }
+  ],
+  "overlays": [
+    {
+      "id": "OV-01",
+      "name": "筛选弹层",
+      "file": "ov-01-filter",
+      "page": "P01",
+      "type": "底部弹层",
+      "trigger": "点击列表右上「筛选」",
+      "content": "设备状态单选：全部 / 在线 / 离线",
+      "buttons": "重置（次） / 确定（主）",
+      "exit": "确定 → 关闭并刷新列表（默认态）；重置 → 清除选择"
+    },
+    {
+      "id": "OV-02",
+      "name": "断开连接确认",
+      "file": "ov-02-disconnect-confirm",
+      "page": "P02",
+      "type": "对话框",
+      "trigger": "点击「断开连接」",
+      "content": "标题「断开连接？」+ 说明「断开后设备将停止上报数据」",
+      "buttons": "取消（次） / 确认断开（危险）",
+      "exit": "取消 → 关闭回默认态；确认 → 成功 Toast（OV-03）并切换已断开态"
+    },
+    {
+      "id": "OV-03",
+      "name": "操作结果提示",
+      "file": "ov-03-toast",
+      "page": "P01",
+      "type": "Toast",
+      "trigger": "刷新成功/失败、断开成功",
+      "content": "成功「数据已更新」/ 失败「刷新失败，请检查网络」",
+      "buttons": "无",
+      "exit": "1.5s 自动消失，停留当前页"
+    }
+  ]
+}

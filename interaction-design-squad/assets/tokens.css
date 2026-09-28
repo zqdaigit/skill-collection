@@ -1,0 +1,104 @@
+/* ui-style-kit-css 令牌基线（minimal-saas 默认主题）
+ * 用法：把本文件内容内联进视觉稿 HTML 的 <style> 顶部，作为 :root 变量层。
+ * 规则：
+ *   1) 视觉稿只允许使用这里定义的色值；需要新颜色 → 先写进产品设计文档（src/resources/<产品>-设计文档.md）的令牌表，再使用；
+ *   2) 视觉稿里同时给出「令牌名 + 精确数值」，开发按精确数值实现（如 --usk-primary:#2563eb）；
+ *   3) 组件类名使用 .ui-* 语义 API（.ui-button / .ui-card / .ui-list / .ui-tabbar …），不要自造类名体系。
+ * 白名单：脚本门禁允许 #fff/#000 之外仅设计文档中登记过的色值，其余一律判不合格。
+ */
+:root {
+  /* 品牌与语义色 */
+  --usk-primary: #2563eb;
+  --usk-primary-hover: #1d4ed8;
+  --usk-primary-soft: #eff6ff;
+  --usk-success: #16a34a;
+  --usk-success-soft: #ecfdf5;
+  --usk-warning: #d97706;
+  --usk-warning-soft: #fffbeb;
+  --usk-danger: #dc2626;
+  --usk-danger-soft: #fef2f2;
+  --usk-info: #0284c7;
+  --usk-info-soft: #f0f9ff;
+
+  /* 文本与层级 */
+  --usk-text: #0f172a;
+  --usk-text-2: #475569;
+  --usk-text-3: #94a3b8;
+  --usk-text-inverse: #ffffff;
+
+  /* 表面与描边 */
+  --usk-bg: #f5f6f8;
+  --usk-surface: #ffffff;
+  --usk-surface-2: #f8fafc;
+  --usk-surface-3: #f1f5f9;
+  --usk-border: #e5e7eb;
+  --usk-border-strong: #cbd5e1;
+  --usk-overlay: rgba(15, 23, 42, .45);
+
+  /* 圆角 */
+  --usk-radius-xs: 6px;
+  --usk-radius-sm: 8px;
+  --usk-radius-md: 12px;
+  --usk-radius-lg: 16px;
+  --usk-radius-xl: 20px;
+  --usk-radius-pill: 999px;
+
+  /* 间距（8 点网格） */
+  --usk-space-2xs: 4px;
+  --usk-space-xs: 8px;
+  --usk-space-sm: 12px;
+  --usk-space-md: 16px;
+  --usk-space-lg: 24px;
+  --usk-space-xl: 32px;
+  --usk-space-2xl: 40px;
+
+  /* 字号与字重 */
+  --usk-font-xs: 12px;
+  --usk-font-sm: 13px;
+  --usk-font-md: 15px;
+  --usk-font-lg: 17px;
+  --usk-font-xl: 22px;
+  --usk-weight-regular: 400;
+  --usk-weight-bold: 600;
+  --usk-line-tight: 1.3;
+  --usk-line-normal: 1.55;
+
+  /* 阴影 */
+  --usk-shadow-sm: 0 1px 2px rgba(15, 23, 42, .06);
+  --usk-shadow-md: 0 4px 12px rgba(15, 23, 42, .08);
+  --usk-shadow-lg: 0 12px 32px rgba(15, 23, 42, .12);
+
+  /* 控件与触控（Apple HIG：触控目标 ≥44×44） */
+  --usk-control-h: 48px;
+  --usk-control-h-sm: 44px;
+  --usk-touch-min: 44px;
+  --usk-tabbar-h: 64px;
+  --usk-navbar-h: 48px;
+  --usk-statusbar-h: 44px;
+
+  /* 框架尺寸（视觉稿呈现基线，勿改） */
+  --usk-frame-mobile: 390px;
+  --usk-frame-mobile-h: 844px;
+  --usk-frame-tablet: 1024px;
+  --usk-frame-tablet-h: 768px;
+  --usk-frame-web: 1440px;
+}
+
+/* 深色模式：data-mode="dark" 时覆盖表面/文本层 */
+[data-mode="dark"] {
+  --usk-bg: #0b1220;
+  --usk-surface: #111827;
+  --usk-surface-2: #1f2937;
+  --usk-surface-3: #273244;
+  --usk-border: #2b3648;
+  --usk-border-strong: #3b4a63;
+  --usk-text: #f8fafc;
+  --usk-text-2: #cbd5e1;
+  --usk-text-3: #94a3b8;
+  --usk-text-inverse: #0f172a;
+  --usk-primary: #3b82f6;
+  --usk-primary-soft: #1e293b;
+  --usk-shadow-sm: 0 1px 2px rgba(0, 0, 0, .4);
+  --usk-shadow-md: 0 4px 12px rgba(0, 0, 0, .45);
+  --usk-shadow-lg: 0 12px 32px rgba(0, 0, 0, .5);
+}
