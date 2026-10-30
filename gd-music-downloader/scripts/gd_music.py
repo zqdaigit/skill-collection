@@ -235,17 +235,22 @@ def download_one(item: dict, outdir: str, br: int, want_lyric: bool,
             break
     if not info:
         return {"ok": False, "item": item, "error": "无可用播放地址（版权/下架）"}
-    if br >= 740 and (used_br or 0) < 740:
-        log(f"    ! 源站无无损版本，已降到 {BR_LABEL.get(used_br, used_br)}")
 
     ext = os.path.splitext(urllib.parse.urlparse(info["url"]).path)[1].lower()
     if ext not in AUDIO_EXT:
         ext = ".flac" if (used_br or 0) >= 740 else ".mp3"
+    # 无损与否以**实际文件格式**为准：接口回传的 br 是文件真实码率，
+    # 一张 44.1kHz/16bit 的 FLAC 常常只有 600~700 kbps，用 br>=740 判无损会误报。
+    lossless = ext in (".flac", ".wav") or (used_br or 0) >= 740
+    if br >= 740 and not lossless:
+        log(f"    ! 源站无无损版本，已降到 {BR_LABEL.get(used_br, used_br)}")
+
     base = safe(f"{artist} - {title}")
     os.makedirs(outdir, exist_ok=True)
     dst = os.path.join(outdir, f"{base}{ext}")
 
-    log(f"  → {os.path.basename(dst)}  [{BR_LABEL.get(used_br, used_br)}] "
+    label = f"FLAC 无损 {used_br}k" if lossless else BR_LABEL.get(used_br, used_br)
+    log(f"  → {os.path.basename(dst)}  [{label}] "
         f"{info.get('size', 0) / 1048576:.1f}MB")
     n = download_file(info["url"], dst, proxy=proxy, expect=info.get("size"))
     log(f"    ✓ {n / 1048576:.2f}MB")
@@ -276,7 +281,8 @@ def download_one(item: dict, outdir: str, br: int, want_lyric: bool,
             except Exception as e:  # noqa: BLE001
                 log(f"    ! 封面失败: {e}")
 
-    return {"ok": True, "file": dst, "bytes": n, "br": used_br, "item": item}
+    return {"ok": True, "file": dst, "bytes": n, "br": used_br,
+            "lossless": lossless, "item": item}
 
 
 # --------------------------------------------------------------------------- #
@@ -397,7 +403,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--proxy", default=os.environ.get("GD_PROXY") or None,
                    help="HTTP 代理；默认不用（接口与 CDN 均可直连）")
     p.add_argument("--out", default=default_out(), help="下载目录")
-    p.add_argument("--version", action="version", version="gd_music 1.0.0")
+    p.add_argument("--version", action="version", version="gd_music 1.0.1")
     sub = p.add_subparsers(dest="cmd", required=True)
 
     def common(sp):
