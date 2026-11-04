@@ -62,25 +62,58 @@ python3 scripts/gd_music.py batch examples/songs.txt --br 320 --concurrency 2
 | `grab KW` | 搜索 + 按打分挑最佳 + 下载（`--top N` 下前 N 条） |
 | `download --id` | 按 `source + id` 精确下载，最不容易下错 |
 | `batch FILE` | 文本文件批量，每行一个关键词 |
+| `library [KW]` | 查看已下载记录，可按歌手/歌名/专辑过滤；`--prune` 清理失效记录 |
 
 ### 常用参数
 
 | 参数 | 说明 |
 |---|---|
 | `--br` | `128` / `192` / `320` / `740` / `999`（740、999 为无损请求，无无损时自动降级） |
-| `--out DIR` | 下载目录，默认 `~/Music/GDMusic`，可用环境变量 `GD_OUT` 覆盖 |
+| `--out DIR` | 下载目录；默认取 `GD_OUT` → 配置文件 `out` → `~/Music/GDMusic` |
+| `--library PATH` | 已下载记录文件，默认 `<下载目录>/.gd_library.json` |
+| `--force` | 忽略已下载记录，强制重新下载 |
 | `--source` | 逗号分隔音源，默认 `netease,joox,bilibili` |
 | `--type` | `search`（单曲/歌手）/ `search_album`（专辑）/ `search_playlist`（歌单） |
 | `--proxy` | HTTP 代理，默认**不使用**；可用环境变量 `GD_PROXY` 设置 |
 | `--lyric` / `--cover` | 额外下载歌词 / 封面，**默认关闭** |
 | `--no-tag` | 不给 mp3 写 ID3 标签 |
 
+## 已下载去重
+
+工具在音乐库里维护 `.gd_library.json`，**下过的歌不会重复下载**：
+
+- 主键 `source:id`，再用「歌手|歌名」兜底（同一首歌在不同音源 id 不同）。
+- 命中时打印 `= 已下载过（按id匹配），跳过`，属于正常结果。
+- 记录还在但文件被删 → 自动重新下载（自愈），无需干预。
+- `--force` 强制重下；若新旧文件名不同（例如从 320k 换成 FLAC），会提示被替换的
+  旧文件路径，由你决定是否删除——工具不擅自删文件。
+
+记录条目示例：
+
+```json
+{ "key": "netease:2660523704", "title_key": "程奎|远山少年",
+  "source": "netease", "id": "2660523704",
+  "title": "远山少年", "artist": "程奎", "album": "远山少年",
+  "br": 685, "lossless": true, "bytes": 17633000,
+  "file": "Y:\\Music\\程奎 - 远山少年.flac",
+  "downloaded_at": "2026-11-04T16:29:31+0800" }
+```
+
+### 配置文件
+
+`~/.gd_music/config.json`（可选，不存在则用默认值）：
+
+```json
+{ "out": "Y:\\Music", "library": "Y:\\Music\\.gd_library.json" }
+```
+
 ### 环境变量
 
 | 变量 | 作用 |
 |---|---|
-| `GD_OUT` | 默认下载目录 |
-| `GD_PROXY` | 默认 HTTP 代理，例如 `http://127.0.0.1:10808` |
+| `GD_OUT` | 下载目录（优先级高于配置文件） |
+| `GD_LIBRARY` | 记录文件路径 |
+| `GD_PROXY` | HTTP 代理，例如 `http://127.0.0.1:10808` |
 
 ## 接口说明
 

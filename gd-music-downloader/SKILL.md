@@ -1,6 +1,6 @@
 ---
 name: gd-music-downloader
-description: 音乐下载｜找歌｜下歌｜GD音乐台 — 按歌名/歌手/专辑搜索歌曲并下载音频本体到本地，支持 FLAC 无损、断点续传、码率自动降级、批量下载，纯 Python 标准库零依赖。触发词：「下载歌曲」「下歌」「找歌」「帮我下这首」「无损下载」「music.gdstudio.xyz」「GD音乐台」「专辑下载」「歌手下载」「批量下」「gd_music」。
+description: 音乐下载｜找歌｜下歌｜GD音乐台 — 按歌名/歌手/专辑搜索歌曲并下载音频本体到本地，支持 FLAC 无损、断点续传、码率自动降级、批量下载、已下载自动去重（不会重复下载），纯 Python 标准库零依赖。触发词：「下载歌曲」「下歌」「找歌」「帮我下这首」「无损下载」「music.gdstudio.xyz」「GD音乐台」「专辑下载」「歌手下载」「批量下」「下过的歌」「重复下载」「gd_music」。
 metadata:
   openclaw:
     requires:
@@ -24,6 +24,26 @@ python3 <skill-dir>/scripts/gd_music.py --version
 
 只需 Python 3.9+，无第三方依赖。若接口不通（DNS/超时），先问用户是否需要代理：
 `--proxy http://127.0.0.1:10808`。**默认不要代理**——接口与音乐 CDN 均可直连。
+
+## 下载目录与去重（重要）
+
+**工具自带「已下载记录」，同一首歌不会重复下载**，不要自己维护清单，也不要先删记录。
+
+- 目录解析优先级：`--out` > 环境变量 `GD_OUT` > `~/.gd_music/config.json` 的 `out`
+  > `~/Music/GDMusic`。**不要写死路径**，让用户用配置文件决定落盘位置。
+- 记录文件默认 `<下载目录>/.gd_library.json`，跟着曲库一起迁移。
+- 去重按 `source:id` 主键，再用「歌手|歌名」兜底（同一首歌在不同音源 id 不同）。
+  命中就打印 `= 已下载过…跳过`，**这是正常结果，不要当成失败**。
+- 记录还在但文件被用户删了 → 自动重新下载（自愈），无需干预。
+- `library` 子命令查看/过滤记录；`library --prune` 清掉文件已丢失的记录。
+- `--force` 强制重下（换音质时用）。若新旧文件名不同，会提示被替换的旧文件路径，
+  **把该路径转达给用户**让他决定是否删除，工具不擅自删文件。
+
+```bash
+python3 <skill-dir>/scripts/gd_music.py library            # 已下载清单
+python3 <skill-dir>/scripts/gd_music.py library 周杰伦      # 按关键词过滤
+python3 <skill-dir>/scripts/gd_music.py library --prune    # 清理失效记录
+```
 
 ## 核心流程
 

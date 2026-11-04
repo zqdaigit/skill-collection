@@ -14,15 +14,24 @@ gd_music.py — GD音乐台 (music.gdstudio.xyz) 音乐搜索 / 下载 CLI
     可用音源: netease / joox / bilibili
     码率:     128 / 192 / 320 有损；740 / 999 请求无损（源站没有时自动降级）
 
+配置与已下载记录:
+    ~/.gd_music/config.json      {"out": "下载目录", "library": "记录文件路径"}
+    <下载目录>/.gd_library.json  默认记录文件，跟着曲库一起迁移
+    已下载过的歌再次请求会自动跳过（source:id 主键 + 「歌手|歌名」兜底；
+    记录还在但文件被删了会重新下）。--force 强制重下，`library` 子命令查看记录。
+
 环境变量:
-    GD_OUT   默认下载目录（默认 ~/Music/GDMusic）
-    GD_PROXY 默认 HTTP 代理（默认不使用；接口与 CDN 均可直连）
+    GD_OUT     下载目录（未配置时默认 ~/Music/GDMusic）
+    GD_LIBRARY 记录文件路径
+    GD_PROXY   HTTP 代理（默认不使用；接口与 CDN 均可直连）
 
 用法:
     gd_music.py search "周杰伦 晴天" --show 10
     gd_music.py grab   "周杰伦 晴天" --br 999
     gd_music.py download --source netease --id 3441643322 --name 稻香 --artist 周杰伦
     gd_music.py batch songs.txt --br 320
+    gd_music.py library            # 查看已下载记录
+    gd_music.py library --prune    # 清掉文件已丢失的记录
 
 合规：本工具仅聚合 GD音乐台 的公开接口，请署名「GD音乐台 (music.gdstudio.xyz)」，
 仅限个人试听，禁止商用与二次分发。
@@ -36,6 +45,7 @@ import os
 import re
 import struct
 import sys
+import threading
 import time
 import unicodedata
 import urllib.parse
@@ -211,6 +221,117 @@ def _resolve_pic_id(source, title, artist, url_id, proxy):
 
 
 # --------------------------------------------------------------------------- #
+# library —— 已下载记录，避免重复下载
+# --------------------------------------------------------------------------- #
+# 记录文件默认放在音乐库目录下的 .gd_library.json，跟着曲库一起迁移。
+# 用户级配置 ~/.gd_music/config.json 可写 {"out": "...", "library": "..."}。
+# 优先级：命令行 --out/--library > 环境变量 GD_OUT/GD_LIBRARY > 配置文件 > 默认值。
+LIB: dict = {"version": 1, "records": []}
+LIB_PATH: str = ""
+FORCE: bool = False
+_LIB_LOCK = threading.Lock()
+
+
+def config_file() -> str:
+    return os.path.join(os.path.expanduser("~"), ".gd_music", "config.json")
+
+
+def load_config() -> dict:
+    try:
+        with open(config_file(), encoding="utf-8") as f:
+            data = json.load(f)
+        return data if isinstance(data, dict) else {}
+    except Exception:  # noqa: BLE001
+        return {}
+
+
+def resolve_out(cli_out: str | None) -> str:
+    for cand in (cli_out, os.environ.get("GD_OUT"), load_config().get("out")):
+        if cand:
+            return os.path.abspath(os.path.expanduser(cand))
+    return os.path.join(os.path.expanduser("~"), "Music", "GDMusic")
+
+
+def resolve_library(cli_lib: str | None, outdir: str) -> str:
+    for cand in (cli_lib, os.environ.get("GD_LIBRARY"), load_config().get("library")):
+        if cand:
+            return os.path.abspath(os.path.expanduser(cand))
+    return os.path.join(outdir, ".gd_library.json")
+
+
+def load_library(path: str) -> dict:
+    global LIB, LIB_PATH
+    LIB_PATH = path
+    try:
+        with open(path, encoding="utf-8") as f:
+            data = json.load(f)
+        if isinstance(data, dict) and isinstance(data.get("records"), list):
+            LIB = data
+    except Exception:  # noqa: BLE001
+        LIB = {"version": 1, "records": []}
+    return LIB
+
+
+def save_library() -> None:
+    os.makedirs(os.path.dirname(LIB_PATH) or ".", exist_ok=True)
+    tmp = LIB_PATH + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(LIB, f, ensure_ascii=False, indent=1)
+    os.replace(tmp, LIB_PATH)
+
+
+def track_key(source: str, song_id: str) -> str:
+    return f"{source}:{song_id}"
+
+
+def title_key(artist: str, title: str) -> str:
+    """跨音源兜底：同一首歌在不同音源 id 不同，用「歌手|歌名」再挡一层。"""
+    return f"{norm(artist)}|{norm(title)}"
+
+
+def find_record(source: str, song_id: str, artist: str, title: str):
+    """返回 (记录, 命中方式)；命中方式 'id' / 'title' / None。
+
+    文件已被删掉的记录不算命中，会自动重新下载（自愈）。
+    """
+    tk = title_key(artist, title)
+    for rec in LIB["records"]:
+        if rec.get("key") == track_key(source, song_id):
+            return ((rec, "id") if os.path.exists(rec.get("file", ""))
+                    else (None, None))
+    for rec in LIB["records"]:
+        if rec.get("title_key") == tk and os.path.exists(rec.get("file", "")):
+            return rec, "title"
+    return None, None
+
+
+def add_record(source, song_id, title, artist, album, dst, br, lossless,
+               size) -> None:
+    rec = {
+        "key": track_key(source, song_id),
+        "title_key": title_key(artist, title),
+        "source": source, "id": str(song_id),
+        "title": title, "artist": artist, "album": album,
+        "br": br, "lossless": bool(lossless), "bytes": int(size or 0),
+        "file": dst,
+        "downloaded_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+    }
+    with _LIB_LOCK:                      # batch 并发下载时防止写坏记录文件
+        # 覆盖同 key / 同「歌手|歌名」的旧记录，避免 --force 或换音质重下时
+        # 出现重复条目（旧条目指向的文件可能已被新文件替换）。
+        stale = [r.get("file") for r in LIB["records"]
+                 if r.get("key") == rec["key"] or r.get("title_key") == rec["title_key"]]
+        LIB["records"] = [
+            r for r in LIB["records"]
+            if r.get("key") != rec["key"] and r.get("title_key") != rec["title_key"]
+        ]
+        LIB["records"].append(rec)
+        save_library()
+    # 不擅自删旧文件（可能是用户自己动过的），但把孤儿文件报出来
+    return [p for p in stale if p and os.path.abspath(p) != os.path.abspath(dst)]
+
+
+# --------------------------------------------------------------------------- #
 # core
 # --------------------------------------------------------------------------- #
 def download_one(item: dict, outdir: str, br: int, want_lyric: bool,
@@ -221,6 +342,16 @@ def download_one(item: dict, outdir: str, br: int, want_lyric: bool,
     title = item.get("name") or "untitled"
     artist = "、".join(item.get("artist") or []) or "未知歌手"
     album = item.get("album") or ""
+
+    # 去重：已下过且文件还在就跳过（--force 可强制重下）
+    if not FORCE:
+        rec, how = find_record(src, url_id, artist, title)
+        if rec:
+            log(f"  = 已下载过（按{('id' if how == 'id' else '歌手+歌名')}匹配），跳过："
+                f"{rec.get('file')}")
+            return {"ok": True, "skipped": True, "file": rec.get("file"),
+                    "bytes": rec.get("bytes", 0), "br": rec.get("br"),
+                    "lossless": rec.get("lossless"), "item": item}
 
     info, used_br = None, None
     for b in pick_br_chain(br):
@@ -281,6 +412,9 @@ def download_one(item: dict, outdir: str, br: int, want_lyric: bool,
             except Exception as e:  # noqa: BLE001
                 log(f"    ! 封面失败: {e}")
 
+    for p in (add_record(src, url_id, title, artist, album, dst,
+                         used_br, lossless, n) or []):
+        log(f"    ! 记录已更新，被替换的旧文件仍在磁盘上: {p}")
     return {"ok": True, "file": dst, "bytes": n, "br": used_br,
             "lossless": lossless, "item": item}
 
@@ -349,10 +483,13 @@ def cmd_grab(a):
     print(f"\n准备下载 {len(top)} 首:")
     for r in top:
         print(f"   [{r['source']}] {r['name']} — {'、'.join(r.get('artist') or [])}")
-    ok = sum(1 for r in top
-             if download_one(r, a.out, a.br, a.lyric, a.cover,
-                             not a.no_tag, a.proxy).get("ok"))
-    print(f"\n完成 {ok}/{len(top)}  目录: {a.out}")
+    ok = skipped = 0
+    for r in top:
+        res = download_one(r, a.out, a.br, a.lyric, a.cover, not a.no_tag, a.proxy)
+        if res.get("ok"):
+            ok += 1
+            skipped += 1 if res.get("skipped") else 0
+    print(f"\n完成 {ok}/{len(top)}（其中 {skipped} 首因已下载而跳过）  目录: {a.out}")
     return 0 if ok else 1
 
 
@@ -392,9 +529,36 @@ def cmd_batch(a):
 # --------------------------------------------------------------------------- #
 # CLI
 # --------------------------------------------------------------------------- #
-def default_out() -> str:
-    return os.environ.get("GD_OUT") or os.path.join(
-        os.path.expanduser("~"), "Music", "GDMusic")
+def cmd_library(a):
+    recs = LIB["records"]
+    if a.keyword:
+        kw = norm(a.keyword)
+        recs = [r for r in recs
+                if kw in norm(f"{r.get('artist','')} {r.get('title','')} "
+                              f"{r.get('album','')}")]
+    missing = [r for r in recs if not os.path.exists(r.get("file", ""))]
+
+    if a.prune:
+        gone = {id(r) for r in LIB["records"] if not os.path.exists(r.get("file", ""))}
+        LIB["records"] = [r for r in LIB["records"] if id(r) not in gone]
+        save_library()
+        print(f"已清除 {len(gone)} 条文件不存在的记录")
+        recs = [r for r in recs if id(r) not in gone]
+
+    for i, r in enumerate(recs, 1):
+        flag = "FLAC" if r.get("lossless") else f"{r.get('br')}k"
+        gone = "  [文件已丢失]" if not os.path.exists(r.get("file", "")) else ""
+        print(f"{i:>3}. {r.get('artist',''):<12} {r.get('title',''):<28} "
+              f"{flag:<8} {r.get('source')}:{r.get('id')}{gone}")
+
+    total = sum(r.get("bytes", 0) for r in recs)
+    print(f"\n记录 {len(recs)} 首 / 库内共 {len(LIB['records'])} 首，"
+          f"合计 {total / 1048576:.0f} MB")
+    if missing:
+        print(f"其中 {len(missing)} 首文件已不在磁盘上"
+              f"（再次下载会自动补齐；--prune 可清除这些记录）")
+    print(f"记录文件: {LIB_PATH}")
+    return 0
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -402,8 +566,13 @@ def build_parser() -> argparse.ArgumentParser:
         prog="gd_music", description="GD音乐台 音乐搜索 / 下载（默认只下载音频本体）")
     p.add_argument("--proxy", default=os.environ.get("GD_PROXY") or None,
                    help="HTTP 代理；默认不用（接口与 CDN 均可直连）")
-    p.add_argument("--out", default=default_out(), help="下载目录")
-    p.add_argument("--version", action="version", version="gd_music 1.0.1")
+    p.add_argument("--out", default=None,
+                   help="下载目录；默认取 GD_OUT / ~/.gd_music/config.json 的 out")
+    p.add_argument("--library", default=None,
+                   help="已下载记录文件；默认 <下载目录>/.gd_library.json")
+    p.add_argument("--force", action="store_true",
+                   help="忽略已下载记录，强制重新下载")
+    p.add_argument("--version", action="version", version="gd_music 1.1.0")
     sub = p.add_subparsers(dest="cmd", required=True)
 
     def common(sp):
@@ -453,10 +622,17 @@ def build_parser() -> argparse.ArgumentParser:
     b.add_argument("--concurrency", type=int, default=2)
     common(b)
     b.set_defaults(func=cmd_batch)
+
+    lb = sub.add_parser("library", help="查看已下载记录（避免重复下载）")
+    lb.add_argument("keyword", nargs="?", help="按 歌手/歌名/专辑 过滤")
+    lb.add_argument("--prune", action="store_true",
+                    help="删除文件已不存在的记录")
+    lb.set_defaults(func=cmd_library)
     return p
 
 
 def main(argv=None) -> int:
+    global FORCE
     if sys.stdout.encoding and sys.stdout.encoding.lower() not in ("utf-8", "utf8"):
         try:
             sys.stdout.reconfigure(encoding="utf-8")
@@ -465,6 +641,12 @@ def main(argv=None) -> int:
     a = build_parser().parse_args(argv)
     if (a.proxy or "").lower() in ("none", "off", ""):
         a.proxy = None
+    FORCE = bool(getattr(a, "force", False))
+    a.out = resolve_out(a.out)
+    load_library(resolve_library(a.library, a.out))
+    if getattr(a, "cmd", "") in ("grab", "download", "batch"):
+        print(f"[库] 目录 {a.out}   已收录 {len(LIB['records'])} 首"
+              f"{'   (--force 强制重下)' if FORCE else ''}")
     rc = a.func(a)
     return rc if isinstance(rc, int) else 0
 
